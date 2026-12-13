@@ -1,5 +1,6 @@
 
 import os
+import io
 import hashlib
 from pathlib import Path
 
@@ -23,6 +24,8 @@ from src.report import (
     create_summary,
     export_report
 )
+
+from src.medical_report import render_medical_report
 
 
 # ==================================================
@@ -713,7 +716,10 @@ elif page == "X-ray Analysis":
 
             st.session_state.analysis_image_id = current_image_id
 
-        image = Image.open(uploaded_file).convert("RGB")
+        # Safely read image bytes
+        image = Image.open(
+            io.BytesIO(image_bytes)
+        ).convert("RGB")
 
         st.markdown(
             '<div class="section-title">Uploaded Image</div>',
@@ -796,6 +802,12 @@ elif page == "X-ray Analysis":
                 use_container_width=True,
                 hide_index=True
             )
+
+            # --------------------------------------
+            # MEDICAL REPORT
+            # --------------------------------------
+
+            render_medical_report(report_df)
 
             # --------------------------------------
             # PREDICTION SCORES
@@ -942,8 +954,9 @@ elif page == "X-ray Analysis":
             <p>1. Upload a chest X-ray image.</p>
             <p>2. The DenseNet121 model processes the image.</p>
             <p>3. The application displays five class scores.</p>
-            <p>4. Grad-CAM visualizes regions influencing the selected score.</p>
-            <p>5. Download the generated CSV reports.</p>
+            <p>4. A simplified educational report is generated for positive predictions.</p>
+            <p>5. Grad-CAM visualizes regions influencing the selected score.</p>
+            <p>6. Download the generated CSV reports.</p>
         </div>
         """, unsafe_allow_html=True)
 
