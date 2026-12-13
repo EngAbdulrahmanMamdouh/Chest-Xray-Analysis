@@ -5,7 +5,6 @@ import pandas as pd
 
 # ==================================================
 # MEDICAL INFORMATION DATABASE
-# Educational information only - not medical advice
 # ==================================================
 
 MEDICAL_INFO = {
@@ -15,8 +14,8 @@ MEDICAL_INFO = {
         "meaning_ar": "حالة يحدث فيها عدم تمدد جزء من أنسجة الرئة بالشكل الطبيعي.",
         "severity": "Its importance depends on the size of the affected area and the underlying cause.",
         "severity_ar": "درجة أهميتها بتختلف حسب حجم الجزء المتأثر والسبب.",
-        "action": "A doctor should review the X-ray and determine the cause. Treatment depends on the medical evaluation.",
-        "action_ar": "يجب مراجعة طبيب لتقييم الأشعة وتحديد السبب، لأن التعامل مع الحالة يعتمد على التقييم الطبي."
+        "action": "A doctor should review the X-ray and determine the cause.",
+        "action_ar": "يجب مراجعة طبيب لتقييم الأشعة وتحديد السبب."
     },
 
     "Effusion": {
@@ -35,8 +34,8 @@ MEDICAL_INFO = {
         "meaning_ar": "قد يشير إلى وجود هواء في المساحة بين الرئة وجدار الصدر.",
         "severity": "This can be serious and needs prompt medical assessment.",
         "severity_ar": "قد تكون الحالة خطيرة وتحتاج إلى تقييم طبي عاجل.",
-        "action": "Seek urgent medical assessment if this is suspected. Do not rely on an AI result to decide what to do.",
-        "action_ar": "يجب طلب تقييم طبي عاجل عند الاشتباه في الحالة، ولا تعتمد على نتيجة الذكاء الاصطناعي لاتخاذ القرار."
+        "action": "Seek urgent medical assessment if this is suspected.",
+        "action_ar": "يجب طلب تقييم طبي عاجل عند الاشتباه في الحالة."
     },
 
     "Cardiomegaly": {
@@ -45,8 +44,8 @@ MEDICAL_INFO = {
         "meaning_ar": "يبدو حجم القلب أكبر من المعتاد في صورة الأشعة.",
         "severity": "An enlarged appearance does not identify the cause by itself and needs clinical evaluation.",
         "severity_ar": "ظهور القلب بحجم أكبر لا يحدد السبب وحده، ويحتاج إلى تقييم طبي.",
-        "action": "Consult a doctor. Depending on the case, further tests such as an echocardiogram may be considered.",
-        "action_ar": "يُفضل مراجعة الطبيب، وقد يطلب فحوصات إضافية مثل الإيكو حسب الحالة."
+        "action": "Consult a doctor for clinical evaluation.",
+        "action_ar": "يُفضل مراجعة الطبيب لإجراء التقييم الطبي."
     },
 
     "Pneumonia": {
@@ -55,8 +54,8 @@ MEDICAL_INFO = {
         "meaning_ar": "عدوى تسبب التهابًا في أنسجة الرئة.",
         "severity": "Severity varies depending on the cause and the person's overall health.",
         "severity_ar": "تختلف شدة الحالة حسب السبب والحالة الصحية العامة للشخص.",
-        "action": "A healthcare professional should evaluate the symptoms and X-ray before deciding on treatment.",
-        "action_ar": "يجب أن يقيّم الطبيب الأعراض والأشعة قبل تحديد العلاج المناسب."
+        "action": "A healthcare professional should evaluate the symptoms and X-ray.",
+        "action_ar": "يجب أن يقيّم الطبيب الأعراض والأشعة."
     }
 }
 
@@ -77,56 +76,58 @@ def render_medical_report(report_df):
         st.info("No analysis results are available.")
         return
 
-    # Normalize column names
-    columns = {
-        str(col).strip().lower().replace("_", " ").replace("-", " ").strip(): col
-        for col in report_df.columns
-    }
+    # Normalize DataFrame column names
+    df = report_df.copy()
+    df.columns = [
+        str(col).strip().lower().replace("_", " ").replace("-", " ")
+        for col in df.columns
+    ]
 
-    def find_column(choices):
-        for choice in choices:
-            if choice in columns:
-                return columns[choice]
-        return None
+    # Debug information
+    st.write("Detected report columns:", df.columns.tolist())
 
-    # Find class column
-    class_col = find_column([
-        "class",
-        "disease",
-        "condition",
-        "label",
-        "finding"
-    ])
-
-    # Find prediction status column
-    prediction_col = find_column([
-        "prediction",
-        "prediction status",
-        "predicted label",
-        "status",
-        "result"
-    ])
-
-    # Check columns
-    if class_col is None or prediction_col is None:
-        st.error("Could not identify the required columns.")
-        st.write("Available columns:", list(report_df.columns))
+    # Required class column
+    if "disease" not in df.columns:
+        st.error("Disease column is missing from the report.")
         return
 
-    # Identify positive predictions
+    # Determine prediction status
+    if "prediction status" in df.columns:
+
+        status = df["prediction status"].astype(str).str.strip().str.lower()
+
+        positive_mask = status.isin([
+            "positive", "1", "true", "yes"
+        ])
+
+    elif "prediction score" in df.columns and "threshold" in df.columns:
+
+        scores = pd.to_numeric(
+            df["prediction score"], errors="coerce"
+        )
+
+        thresholds = pd.to_numeric(
+            df["threshold"], errors="coerce"
+        )
+
+        positive_mask = scores >= thresholds
+
+    else:
+        st.error(
+            "Prediction Status or Prediction Score and Threshold columns are missing."
+        )
+        return
+
+    # Get positive classes
     positive_classes = []
 
-    for _, row in report_df.iterrows():
+    for _, row in df[positive_mask].iterrows():
 
-        class_name = str(row[class_col]).strip()
+        class_name = str(row["disease"]).strip()
 
-        prediction = str(row[prediction_col]).strip().lower()
+        if class_name in MEDICAL_INFO:
+            positive_classes.append(class_name)
 
-        if prediction in ["positive", "1", "true"]:
-            if class_name in MEDICAL_INFO:
-                positive_classes.append(class_name)
-
-    # Remove duplicates while preserving order
     positive_classes = list(dict.fromkeys(positive_classes))
 
     # No positive predictions
@@ -146,7 +147,7 @@ def render_medical_report(report_df):
         f"The model produced {len(positive_classes)} positive prediction(s):"
     )
 
-    # Display each positive condition
+    # Display medical explanations
     for index, class_name in enumerate(positive_classes, start=1):
 
         info = MEDICAL_INFO[class_name]
@@ -154,7 +155,6 @@ def render_medical_report(report_df):
         with st.container(border=True):
 
             st.markdown(f"### {index}. {class_name}")
-
             st.markdown(f"**Arabic name:** {info['title_ar']}")
 
             st.markdown("**What does it mean?**")
@@ -169,7 +169,7 @@ def render_medical_report(report_df):
             st.write(info["action"])
             st.write(info["action_ar"])
 
-    # Important disclaimer
+    # Disclaimer
     st.markdown("---")
 
     st.warning(
