@@ -11,125 +11,52 @@ import pandas as pd
 MEDICAL_INFO = {
     "Atelectasis": {
         "title_ar": "انخماص الرئة",
-        "meaning": (
-            "A condition where part of the lung does not fully expand."
-        ),
-        "meaning_ar": (
-            "حالة يحدث فيها عدم تمدد جزء من أنسجة الرئة بالشكل الطبيعي."
-        ),
-        "severity": (
-            "Its importance depends on the size of the affected area "
-            "and the underlying cause."
-        ),
-        "severity_ar": (
-            "درجة أهميتها بتختلف حسب حجم الجزء المتأثر والسبب."
-        ),
-        "action": (
-            "A doctor should review the X-ray and determine the cause. "
-            "Treatment depends on the medical evaluation."
-        ),
-        "action_ar": (
-            "يجب مراجعة طبيب لتقييم الأشعة وتحديد السبب، "
-            "لأن التعامل مع الحالة يعتمد على التقييم الطبي."
-        )
+        "meaning": "A condition where part of the lung does not fully expand.",
+        "meaning_ar": "حالة يحدث فيها عدم تمدد جزء من أنسجة الرئة بالشكل الطبيعي.",
+        "severity": "Its importance depends on the size of the affected area and the underlying cause.",
+        "severity_ar": "درجة أهميتها بتختلف حسب حجم الجزء المتأثر والسبب.",
+        "action": "A doctor should review the X-ray and determine the cause. Treatment depends on the medical evaluation.",
+        "action_ar": "يجب مراجعة طبيب لتقييم الأشعة وتحديد السبب، لأن التعامل مع الحالة يعتمد على التقييم الطبي."
     },
 
     "Effusion": {
         "title_ar": "ارتشاح حول الرئة",
-        "meaning": (
-            "Fluid may be present in the space around the lungs."
-        ),
-        "meaning_ar": (
-            "قد يشير إلى وجود سوائل في المساحة المحيطة بالرئة."
-        ),
-        "severity": (
-            "Its significance depends on the amount of fluid and its cause."
-        ),
-        "severity_ar": (
-            "الأهمية بتختلف حسب كمية السوائل والسبب وراء وجودها."
-        ),
-        "action": (
-            "A doctor should assess the finding and decide whether "
-            "additional tests are needed."
-        ),
-        "action_ar": (
-            "يجب مراجعة الطبيب لتقييم النتيجة وتحديد إذا كانت هناك "
-            "حاجة لفحوصات إضافية."
-        )
+        "meaning": "Fluid may be present in the space around the lungs.",
+        "meaning_ar": "قد يشير إلى وجود سوائل في المساحة المحيطة بالرئة.",
+        "severity": "Its significance depends on the amount of fluid and its cause.",
+        "severity_ar": "الأهمية بتختلف حسب كمية السوائل والسبب وراء وجودها.",
+        "action": "A doctor should assess the finding and decide whether additional tests are needed.",
+        "action_ar": "يجب مراجعة الطبيب لتقييم النتيجة وتحديد إذا كانت هناك حاجة لفحوصات إضافية."
     },
 
     "Pneumothorax": {
         "title_ar": "استرواح الصدر",
-        "meaning": (
-            "Air may be present in the space between the lung and "
-            "the chest wall."
-        ),
-        "meaning_ar": (
-            "قد يشير إلى وجود هواء في المساحة بين الرئة وجدار الصدر."
-        ),
-        "severity": (
-            "This can be serious and needs prompt medical assessment."
-        ),
-        "severity_ar": (
-            "قد تكون الحالة خطيرة وتحتاج إلى تقييم طبي عاجل."
-        ),
-        "action": (
-            "Seek urgent medical assessment if this is suspected. "
-            "Do not rely on an AI result to decide what to do."
-        ),
-        "action_ar": (
-            "يجب طلب تقييم طبي عاجل عند الاشتباه في الحالة، "
-            "ولا تعتمد على نتيجة الذكاء الاصطناعي لاتخاذ القرار."
-        )
+        "meaning": "Air may be present in the space between the lung and the chest wall.",
+        "meaning_ar": "قد يشير إلى وجود هواء في المساحة بين الرئة وجدار الصدر.",
+        "severity": "This can be serious and needs prompt medical assessment.",
+        "severity_ar": "قد تكون الحالة خطيرة وتحتاج إلى تقييم طبي عاجل.",
+        "action": "Seek urgent medical assessment if this is suspected. Do not rely on an AI result to decide what to do.",
+        "action_ar": "يجب طلب تقييم طبي عاجل عند الاشتباه في الحالة، ولا تعتمد على نتيجة الذكاء الاصطناعي لاتخاذ القرار."
     },
 
     "Cardiomegaly": {
         "title_ar": "تضخم القلب",
-        "meaning": (
-            "The heart appears larger than expected on the X-ray."
-        ),
-        "meaning_ar": (
-            "يبدو حجم القلب أكبر من المعتاد في صورة الأشعة."
-        ),
-        "severity": (
-            "An enlarged appearance does not identify the cause by itself "
-            "and needs clinical evaluation."
-        ),
-        "severity_ar": (
-            "ظهور القلب بحجم أكبر لا يحدد السبب وحده، ويحتاج إلى تقييم طبي."
-        ),
-        "action": (
-            "Consult a doctor. Depending on the case, further tests "
-            "such as an echocardiogram may be considered."
-        ),
-        "action_ar": (
-            "يُفضل مراجعة الطبيب، وقد يطلب فحوصات إضافية مثل الإيكو "
-            "حسب الحالة."
-        )
+        "meaning": "The heart appears larger than expected on the X-ray.",
+        "meaning_ar": "يبدو حجم القلب أكبر من المعتاد في صورة الأشعة.",
+        "severity": "An enlarged appearance does not identify the cause by itself and needs clinical evaluation.",
+        "severity_ar": "ظهور القلب بحجم أكبر لا يحدد السبب وحده، ويحتاج إلى تقييم طبي.",
+        "action": "Consult a doctor. Depending on the case, further tests such as an echocardiogram may be considered.",
+        "action_ar": "يُفضل مراجعة الطبيب، وقد يطلب فحوصات إضافية مثل الإيكو حسب الحالة."
     },
 
     "Pneumonia": {
         "title_ar": "الالتهاب الرئوي",
-        "meaning": (
-            "An infection that causes inflammation in the lung tissue."
-        ),
-        "meaning_ar": (
-            "عدوى تسبب التهابًا في أنسجة الرئة."
-        ),
-        "severity": (
-            "Severity varies depending on the cause and the person's "
-            "overall health."
-        ),
-        "severity_ar": (
-            "تختلف شدة الحالة حسب السبب والحالة الصحية العامة للشخص."
-        ),
-        "action": (
-            "A healthcare professional should evaluate the symptoms "
-            "and X-ray before deciding on treatment."
-        ),
-        "action_ar": (
-            "يجب أن يقيّم الطبيب الأعراض والأشعة قبل تحديد العلاج المناسب."
-        )
+        "meaning": "An infection that causes inflammation in the lung tissue.",
+        "meaning_ar": "عدوى تسبب التهابًا في أنسجة الرئة.",
+        "severity": "Severity varies depending on the cause and the person's overall health.",
+        "severity_ar": "تختلف شدة الحالة حسب السبب والحالة الصحية العامة للشخص.",
+        "action": "A healthcare professional should evaluate the symptoms and X-ray before deciding on treatment.",
+        "action_ar": "يجب أن يقيّم الطبيب الأعراض والأشعة قبل تحديد العلاج المناسب."
     }
 }
 
@@ -152,7 +79,7 @@ def render_medical_report(report_df):
 
     # Normalize column names
     columns = {
-        str(col).strip().lower().replace("_", " ").replace("-", " "): col
+        str(col).strip().lower().replace("_", " ").replace("-", " ").strip(): col
         for col in report_df.columns
     }
 
@@ -162,19 +89,27 @@ def render_medical_report(report_df):
                 return columns[choice]
         return None
 
+    # Find class column
     class_col = find_column([
-        "class", "disease", "condition", "label", "finding"
+        "class",
+        "disease",
+        "condition",
+        "label",
+        "finding"
     ])
 
+    # Find prediction status column
     prediction_col = find_column([
-        "prediction", "predicted label", "status", "result"
+        "prediction",
+        "prediction status",
+        "predicted label",
+        "status",
+        "result"
     ])
 
+    # Check columns
     if class_col is None or prediction_col is None:
-        st.error(
-            "Could not identify the class and prediction columns "
-            "in the report DataFrame."
-        )
+        st.error("Could not identify the required columns.")
         st.write("Available columns:", list(report_df.columns))
         return
 
@@ -184,18 +119,20 @@ def render_medical_report(report_df):
     for _, row in report_df.iterrows():
 
         class_name = str(row[class_col]).strip()
+
         prediction = str(row[prediction_col]).strip().lower()
 
         if prediction in ["positive", "1", "true"]:
             if class_name in MEDICAL_INFO:
                 positive_classes.append(class_name)
 
+    # Remove duplicates while preserving order
+    positive_classes = list(dict.fromkeys(positive_classes))
+
     # No positive predictions
     if not positive_classes:
 
-        st.info(
-            "No positive predictions were produced by the model."
-        )
+        st.info("No positive predictions were produced by the model.")
 
         st.warning(
             "A negative AI result does not rule out a medical condition. "
@@ -206,8 +143,7 @@ def render_medical_report(report_df):
         return
 
     st.write(
-        f"The model produced {len(positive_classes)} positive "
-        "prediction(s):"
+        f"The model produced {len(positive_classes)} positive prediction(s):"
     )
 
     # Display each positive condition
@@ -219,9 +155,7 @@ def render_medical_report(report_df):
 
             st.markdown(f"### {index}. {class_name}")
 
-            st.markdown(
-                f"**Arabic name:** {info['title_ar']}"
-            )
+            st.markdown(f"**Arabic name:** {info['title_ar']}")
 
             st.markdown("**What does it mean?**")
             st.write(info["meaning"])
