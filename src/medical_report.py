@@ -5,6 +5,7 @@ import pandas as pd
 
 # ==================================================
 # MEDICAL INFORMATION DATABASE
+# Educational information only - not medical advice
 # ==================================================
 
 MEDICAL_INFO = {
@@ -68,6 +69,7 @@ def render_medical_report(report_df):
 
     st.markdown("---")
     st.subheader("🩺 Medical Report")
+
     st.caption(
         "Simple educational explanations based on the model predictions."
     )
@@ -76,25 +78,28 @@ def render_medical_report(report_df):
         st.info("No analysis results are available.")
         return
 
-    # Normalize DataFrame column names
+    # Normalize column names
     df = report_df.copy()
+
     df.columns = [
         str(col).strip().lower().replace("_", " ").replace("-", " ")
         for col in df.columns
     ]
 
-    # Debug information
-    st.write("Detected report columns:", df.columns.tolist())
-
-    # Required class column
+    # Check required column
     if "disease" not in df.columns:
         st.error("Disease column is missing from the report.")
         return
 
-    # Determine prediction status
+    # Determine positive predictions
     if "prediction status" in df.columns:
 
-        status = df["prediction status"].astype(str).str.strip().str.lower()
+        status = (
+            df["prediction status"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+        )
 
         positive_mask = status.isin([
             "positive", "1", "true", "yes"
@@ -113,27 +118,27 @@ def render_medical_report(report_df):
         positive_mask = scores >= thresholds
 
     else:
-        st.error(
-            "Prediction Status or Prediction Score and Threshold columns are missing."
-        )
+        st.error("Prediction columns are missing from the report.")
         return
 
-    # Get positive classes
+    # Collect positive predictions
+    positive_rows = df[positive_mask]
+
     positive_classes = []
 
-    for _, row in df[positive_mask].iterrows():
+    for _, row in positive_rows.iterrows():
 
         class_name = str(row["disease"]).strip()
 
         if class_name in MEDICAL_INFO:
-            positive_classes.append(class_name)
-
-    positive_classes = list(dict.fromkeys(positive_classes))
+            positive_classes.append((class_name, row))
 
     # No positive predictions
     if not positive_classes:
 
-        st.info("No positive predictions were produced by the model.")
+        st.info(
+            "No positive predictions were produced by the model."
+        )
 
         st.warning(
             "A negative AI result does not rule out a medical condition. "
@@ -147,15 +152,41 @@ def render_medical_report(report_df):
         f"The model produced {len(positive_classes)} positive prediction(s):"
     )
 
-    # Display medical explanations
-    for index, class_name in enumerate(positive_classes, start=1):
+    # Display each positive condition
+    for index, (class_name, row) in enumerate(
+        positive_classes, start=1
+    ):
 
         info = MEDICAL_INFO[class_name]
 
         with st.container(border=True):
 
             st.markdown(f"### {index}. {class_name}")
-            st.markdown(f"**Arabic name:** {info['title_ar']}")
+
+            st.markdown(
+                f"**Arabic name:** {info['title_ar']}"
+            )
+
+            # Prediction score
+            if "prediction score" in df.columns:
+
+                score = pd.to_numeric(
+                    pd.Series([row["prediction score"]]),
+                    errors="coerce"
+                ).iloc[0]
+
+                if pd.notna(score):
+
+                    display_score = (
+                        score * 100 if score <= 1 else score
+                    )
+
+                    st.metric(
+                        label="Prediction Score",
+                        value=f"{display_score:.2f}%"
+                    )
+
+            st.markdown("---")
 
             st.markdown("**What does it mean?**")
             st.write(info["meaning"])
@@ -169,7 +200,7 @@ def render_medical_report(report_df):
             st.write(info["action"])
             st.write(info["action_ar"])
 
-    # Disclaimer
+    # Medical disclaimer
     st.markdown("---")
 
     st.warning(
@@ -177,11 +208,18 @@ def render_medical_report(report_df):
         **Important Medical Disclaimer**
 
         This report is generated from AI model predictions for educational
-        purposes only. A positive prediction does not confirm a disease,
-        and a negative prediction does not rule one out.
+        purposes only.
 
-        It is not a medical diagnosis and must not be used to choose,
-        start, or stop treatment. A qualified healthcare professional
-        must interpret the X-ray and the patient's clinical condition.
+        A positive prediction does not confirm a disease, and a negative
+        prediction does not rule one out.
+
+        Prediction scores are model outputs, not confirmed probabilities
+        of having a disease.
+
+        This report is not a medical diagnosis and must not be used to
+        choose, start, or stop treatment.
+
+        A qualified healthcare professional must interpret the X-ray
+        and the patient's clinical condition.
         """
     )
