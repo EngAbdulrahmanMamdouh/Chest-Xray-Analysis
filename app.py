@@ -1,5 +1,6 @@
 
 import os
+import hashlib
 from pathlib import Path
 
 import streamlit as st
@@ -197,12 +198,37 @@ CLASS_RESULTS = {
 
 
 # ==================================================
+# SESSION STATE
+# ==================================================
+
+if "analysis_results" not in st.session_state:
+    st.session_state.analysis_results = None
+
+if "analysis_input_tensor" not in st.session_state:
+    st.session_state.analysis_input_tensor = None
+
+if "analysis_image" not in st.session_state:
+    st.session_state.analysis_image = None
+
+if "analysis_report_df" not in st.session_state:
+    st.session_state.analysis_report_df = None
+
+if "analysis_summary_df" not in st.session_state:
+    st.session_state.analysis_summary_df = None
+
+if "analysis_image_id" not in st.session_state:
+    st.session_state.analysis_image_id = None
+
+
+# ==================================================
 # MODEL LOADING
 # ==================================================
 
 def get_drive_file_id():
+
     try:
         return st.secrets["GDRIVE_FILE_ID"]
+
     except Exception:
         return os.getenv("GDRIVE_FILE_ID", "")
 
@@ -338,6 +364,7 @@ if page == "Project Dashboard":
         [c1, c2, c3, c4],
         metrics
     ):
+
         col.markdown(
             f"""
             <div class="metric-card">
@@ -360,6 +387,7 @@ if page == "Project Dashboard":
     d1, d2 = st.columns([1.4, 1])
 
     with d1:
+
         st.markdown("""
         <div class="info-card">
             <h3>NIH ChestX-ray14 Dataset</h3>
@@ -377,6 +405,7 @@ if page == "Project Dashboard":
         """, unsafe_allow_html=True)
 
     with d2:
+
         st.markdown("""
         <div class="info-card">
             <h3>Dataset Split</h3>
@@ -410,7 +439,9 @@ if page == "Project Dashboard":
     class_columns = st.columns(5)
 
     for col, name in zip(class_columns, CLASS_NAMES):
+
         with col:
+
             st.markdown(
                 f"""
                 <div class="info-card">
@@ -433,6 +464,7 @@ if page == "Project Dashboard":
     m1, m2 = st.columns(2)
 
     with m1:
+
         st.markdown("""
         <div class="info-card">
             <h3>DenseNet121</h3>
@@ -450,6 +482,7 @@ if page == "Project Dashboard":
         """, unsafe_allow_html=True)
 
     with m2:
+
         st.markdown("""
         <div class="info-card">
             <h3>Training Strategy</h3>
@@ -493,6 +526,7 @@ if page == "Project Dashboard":
         [p1, p2, p3, p4],
         performance
     ):
+
         col.markdown(
             f"""
             <div class="metric-card">
@@ -528,6 +562,7 @@ if page == "Project Dashboard":
 
     fig.patch.set_facecolor("#0B1220")
     ax.set_facecolor("#122238")
+
     ax.tick_params(colors="#DCE8F5")
     ax.xaxis.label.set_color("#DCE8F5")
     ax.yaxis.label.set_color("#DCE8F5")
@@ -601,6 +636,7 @@ if page == "Project Dashboard":
     ]
 
     for index, step in enumerate(workflow, start=1):
+
         st.markdown(
             f"""
             <div class="info-card">
@@ -650,10 +686,32 @@ elif page == "X-ray Analysis":
 
     uploaded_file = st.file_uploader(
         "Upload a Chest X-ray image",
-        type=["png", "jpg", "jpeg"]
+        type=["png", "jpg", "jpeg"],
+        key="xray_uploader"
     )
 
     if uploaded_file is not None:
+
+        # ------------------------------------------
+        # IDENTIFY UPLOADED IMAGE
+        # ------------------------------------------
+
+        image_bytes = uploaded_file.getvalue()
+
+        current_image_id = hashlib.sha256(
+            image_bytes
+        ).hexdigest()
+
+        # Reset old results when a new image is uploaded
+        if current_image_id != st.session_state.analysis_image_id:
+
+            st.session_state.analysis_results = None
+            st.session_state.analysis_input_tensor = None
+            st.session_state.analysis_image = None
+            st.session_state.analysis_report_df = None
+            st.session_state.analysis_summary_df = None
+
+            st.session_state.analysis_image_id = current_image_id
 
         image = Image.open(uploaded_file).convert("RGB")
 
@@ -668,11 +726,16 @@ elif page == "X-ray Analysis":
             width=500
         )
 
+        # ------------------------------------------
+        # ANALYSIS BUTTON
+        # ------------------------------------------
+
         if st.button("Analyze X-ray", type="primary"):
 
             try:
 
                 with st.spinner("Loading trained model..."):
+
                     model, device = load_trained_model()
 
                 with st.spinner("Analyzing image..."):
@@ -686,128 +749,21 @@ elif page == "X-ray Analysis":
                     report_df = create_report(results)
                     summary_df = create_summary(report_df)
 
-                st.success("Analysis completed successfully!")
+                    # Save analysis results
+                    st.session_state.analysis_results = results
 
-                # ----------------------------------
-                # RESULTS
-                # ----------------------------------
-
-                st.markdown(
-                    '<div class="section-title">Prediction Results</div>',
-                    unsafe_allow_html=True
-                )
-
-                st.dataframe(
-                    report_df,
-                    use_container_width=True,
-                    hide_index=True
-                )
-
-                st.markdown(
-                    '<div class="section-title">Prediction Scores</div>',
-                    unsafe_allow_html=True
-                )
-
-                scores_df = report_df.set_index("Disease")[
-                    ["Prediction Score"]
-                ]
-
-                st.bar_chart(scores_df)
-
-                # ----------------------------------
-                # SUMMARY
-                # ----------------------------------
-
-                st.markdown(
-                    '<div class="section-title">Analysis Summary</div>',
-                    unsafe_allow_html=True
-                )
-
-                a, b, c = st.columns(3)
-
-                a.metric(
-                    "Total Classes",
-                    int(summary_df.iloc[0]["Total Classes"])
-                )
-
-                b.metric(
-                    "Positive Predictions",
-                    int(summary_df.iloc[0]["Positive Predictions"])
-                )
-
-                c.metric(
-                    "Negative Predictions",
-                    int(summary_df.iloc[0]["Negative Predictions"])
-                )
-
-                # ----------------------------------
-                # GRAD-CAM
-                # ----------------------------------
-
-                st.markdown(
-                    '<div class="section-title">Grad-CAM Visualization</div>',
-                    unsafe_allow_html=True
-                )
-
-                selected_class = st.selectbox(
-                    "Select a classification class",
-                    CLASS_NAMES
-                )
-
-                target_class = CLASS_NAMES.index(selected_class)
-
-                with st.spinner("Generating Grad-CAM..."):
-
-                    heatmap = generate_gradcam(
-                        model,
-                        input_tensor,
-                        target_class,
-                        device
+                    st.session_state.analysis_input_tensor = (
+                        input_tensor.detach().cpu()
                     )
 
-                    fig = plot_gradcam(
-                        image,
-                        heatmap
-                    )
+                    st.session_state.analysis_image = image.copy()
 
-                st.pyplot(fig)
-                plt.close(fig)
+                    st.session_state.analysis_report_df = report_df
 
-                # ----------------------------------
-                # REPORT DOWNLOAD
-                # ----------------------------------
+                    st.session_state.analysis_summary_df = summary_df
 
-                st.markdown(
-                    '<div class="section-title">Download Reports</div>',
-                    unsafe_allow_html=True
-                )
-
-                report_csv, summary_csv = export_report(
-                    report_df,
-                    summary_df
-                )
-
-                d1, d2 = st.columns(2)
-
-                with d1:
-                    st.download_button(
-                        "Download Detailed Report",
-                        data=report_csv,
-                        file_name="chest_xray_report.csv",
-                        mime="text/csv"
-                    )
-
-                with d2:
-                    st.download_button(
-                        "Download Summary",
-                        data=summary_csv,
-                        file_name="chest_xray_summary.csv",
-                        mime="text/csv"
-                    )
-
-                st.warning(
-                    "Predictions are experimental model outputs. "
-                    "They must not be used for medical diagnosis."
+                st.success(
+                    "Analysis completed successfully!"
                 )
 
             except Exception as error:
@@ -816,26 +772,178 @@ elif page == "X-ray Analysis":
                     f"An error occurred during analysis: {error}"
                 )
 
+        # ------------------------------------------
+        # DISPLAY SAVED RESULTS
+        # ------------------------------------------
+
+        if st.session_state.analysis_results is not None:
+
+            report_df = st.session_state.analysis_report_df
+
+            summary_df = st.session_state.analysis_summary_df
+
+            saved_image = st.session_state.analysis_image
+
+            input_tensor = st.session_state.analysis_input_tensor
+
+            st.markdown(
+                '<div class="section-title">Prediction Results</div>',
+                unsafe_allow_html=True
+            )
+
+            st.dataframe(
+                report_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            # --------------------------------------
+            # PREDICTION SCORES
+            # --------------------------------------
+
+            st.markdown(
+                '<div class="section-title">Prediction Scores</div>',
+                unsafe_allow_html=True
+            )
+
+            scores_df = report_df.set_index("Disease")[
+                ["Prediction Score"]
+            ]
+
+            st.bar_chart(scores_df)
+
+            # --------------------------------------
+            # SUMMARY
+            # --------------------------------------
+
+            st.markdown(
+                '<div class="section-title">Analysis Summary</div>',
+                unsafe_allow_html=True
+            )
+
+            a, b, c = st.columns(3)
+
+            a.metric(
+                "Total Classes",
+                int(summary_df.iloc[0]["Total Classes"])
+            )
+
+            b.metric(
+                "Positive Predictions",
+                int(summary_df.iloc[0]["Positive Predictions"])
+            )
+
+            c.metric(
+                "Negative Predictions",
+                int(summary_df.iloc[0]["Negative Predictions"])
+            )
+
+            # --------------------------------------
+            # GRAD-CAM
+            # --------------------------------------
+
+            st.markdown(
+                '<div class="section-title">Grad-CAM Visualization</div>',
+                unsafe_allow_html=True
+            )
+
+            selected_class = st.selectbox(
+                "Select a classification class",
+                CLASS_NAMES,
+                key="gradcam_class_selector"
+            )
+
+            target_class = CLASS_NAMES.index(
+                selected_class
+            )
+
+            try:
+
+                with st.spinner("Generating Grad-CAM..."):
+
+                    model, device = load_trained_model()
+
+                    # Move saved tensor back to model device
+                    gradcam_input = input_tensor.to(device)
+
+                    heatmap = generate_gradcam(
+                        model,
+                        gradcam_input,
+                        target_class,
+                        device
+                    )
+
+                    fig = plot_gradcam(
+                        saved_image,
+                        heatmap
+                    )
+
+                st.pyplot(fig)
+                plt.close(fig)
+
+            except Exception as error:
+
+                st.error(
+                    f"Grad-CAM error: {error}"
+                )
+
+            # --------------------------------------
+            # REPORT DOWNLOAD
+            # --------------------------------------
+
+            st.markdown(
+                '<div class="section-title">Download Reports</div>',
+                unsafe_allow_html=True
+            )
+
+            report_csv, summary_csv = export_report(
+                report_df,
+                summary_df
+            )
+
+            d1, d2 = st.columns(2)
+
+            with d1:
+
+                st.download_button(
+                    "Download Detailed Report",
+                    data=report_csv,
+                    file_name="chest_xray_report.csv",
+                    mime="text/csv"
+                )
+
+            with d2:
+
+                st.download_button(
+                    "Download Summary",
+                    data=summary_csv,
+                    file_name="chest_xray_summary.csv",
+                    mime="text/csv"
+                )
+
+            st.warning(
+                "Predictions are experimental model outputs. "
+                "They must not be used for medical diagnosis."
+            )
+
     else:
+
+        # Clear previous analysis when uploader is empty
+        st.session_state.analysis_results = None
+        st.session_state.analysis_input_tensor = None
+        st.session_state.analysis_image = None
+        st.session_state.analysis_report_df = None
+        st.session_state.analysis_summary_df = None
+        st.session_state.analysis_image_id = None
 
         st.markdown("""
         <div class="info-card">
             <h3>How It Works</h3>
-            <p>
-            1. Upload a chest X-ray image.
-            </p>
-            <p>
-            2. The DenseNet121 model processes the image.
-            </p>
-            <p>
-            3. The application displays five class scores.
-            </p>
-            <p>
-            4. Grad-CAM visualizes regions influencing the selected score.
-            </p>
-            <p>
-            5. Download the generated CSV reports.
-            </p>
+            <p>1. Upload a chest X-ray image.</p>
+            <p>2. The DenseNet121 model processes the image.</p>
+            <p>3. The application displays five class scores.</p>
+            <p>4. Grad-CAM visualizes regions influencing the selected score.</p>
+            <p>5. Download the generated CSV reports.</p>
         </div>
         """, unsafe_allow_html=True)
 
