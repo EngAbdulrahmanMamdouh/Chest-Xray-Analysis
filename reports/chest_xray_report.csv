@@ -1,0 +1,6 @@
+Disease,Prediction Score,Threshold,Prediction Status
+Atelectasis,0.4363,0.68,Negative
+Effusion,0.4998,0.7,Negative
+Pneumothorax,0.7062,0.79,Negative
+Cardiomegaly,0.3999,0.78,Negative
+Pneumonia,0.53,0.89,Negative
